@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyan-glow: #00F0FF;
+  --color-plasma-teal: #00B4D8;
+  --color-emerald-sync: #00E699;
+  --color-warning: #FFB703;
+  --color-danger: #FF3366;
+
+  --color-dark-surface: #040914;
+  --color-dark-on-surface: #D4EBF8;
+  --color-dark-surface-container-low: #060F22;
+  --color-dark-surface-container: #0B1832;
+  --color-dark-surface-container-high: #122347;
+  --color-dark-outline: #1E3B66;
+  --color-dark-outline-dim: #0E2445;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-headline: "Space Grotesk", sans-serif;
+  --font-body: "Ubuntu", sans-serif;
+  --font-mono: "Space Mono", monospace;
+}
+
+/* Material Symbols alignment fix */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Cyber grid overlay */
+.bg-cyber-grid {
+  background-size: 36px 36px;
+  background-image:
+    linear-gradient(to right, rgba(0, 240, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+}
+
+/* Core Orb keyframes */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-reverse-slow {
+  from {
+    transform: rotate(360deg);
+  }
+
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes sphere-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  50% {
+    transform: rotate(180deg) scale(1.02);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes sphere-breathe {
+
+  0%,
+  100% {
+    transform: scale(0.98);
+    filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.4)) drop-shadow(0 0 50px rgba(0, 180, 216, 0.25));
+  }
+
+  50% {
+    transform: scale(1.03);
+    filter: drop-shadow(0 0 35px rgba(0, 240, 255, 0.75)) drop-shadow(0 0 70px rgba(0, 180, 216, 0.45));
+  }
+}
+
+@keyframes ring-orbit-1 {
+  0% {
+    transform: rotateX(72deg) rotateY(15deg) rotateZ(0deg);
+  }
+
+  100% {
+    transform: rotateX(72deg) rotateY(15deg) rotateZ(360deg);
+  }
+}
+
+@keyframes ring-orbit-2 {
+  0% {
+    transform: rotateX(65deg) rotateY(-25deg) rotateZ(360deg);
+  }
+
+  100% {
+    transform: rotateX(65deg) rotateY(-25deg) rotateZ(0deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: spin-reverse-slow 36s linear infinite;
+}
+
+.animate-sphere-spin {
+  animation: sphere-spin 30s linear infinite;
+}
+
+.animate-sphere-breathe {
+  animation: sphere-breathe 4s ease-in-out infinite;
+}
+
+.animate-ring-1 {
+  animation: ring-orbit-1 16s linear infinite;
+}
+
+.animate-ring-2 {
+  animation: ring-orbit-2 22s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: spin-reverse-slow 36s linear infinite;
+}
+
+.animate-sphere-spin {
+  animation: sphere-spin 30s linear infinite;
+}
+
+.animate-sphere-breathe {
+  animation: sphere-breathe 4s ease-in-out infinite;
+}
+
+.animate-ring-1 {
+  animation: ring-orbit-1 16s linear infinite;
+}
+
+.animate-ring-2 {
+  animation: ring-orbit-2 22s linear infinite;
+}
