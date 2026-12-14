@@ -1,0 +1,30 @@
+# Archivos de entorno con IPs, tokens y claves privadas (NO subir a Git)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Node / React
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs del servidor y cliente
+*.log
+Cortana_Server/logs/*.log
+!Cortana_Server/logs/README.md
+
+# Editores y Sistema Operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
