@@ -1,45 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import MarkdownRenderer from './MarkdownRenderer';
 
 export default function TypewriterText({
   text = '',
   active = false,
   onComplete,
-  speed = 18,
+  speed = 28,
 }) {
   const [displayedText, setDisplayedText] = useState(active ? '' : text);
-  const [isTyping, setIsTyping] = useState(active);
+  const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
-    if (!active) {
-      setDisplayedText(text);
-      setIsTyping(false);
-      return;
-    }
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
-    setDisplayedText('');
-    setIsTyping(true);
+  useEffect(() => {
+    if (!active) return;
+
     let i = 0;
-
     const interval = setInterval(() => {
       if (i < text.length) {
-        setDisplayedText(text.slice(0, i + 1));
-        i++;
+        const step = text.length > 600 ? 2 : 1;
+        i = Math.min(text.length, i + step);
+        setDisplayedText(text.slice(0, i));
       } else {
         clearInterval(interval);
-        setIsTyping(false);
-        if (onComplete) onComplete();
+        if (onCompleteRef.current) onCompleteRef.current();
       }
     }, speed);
 
     return () => clearInterval(interval);
-  }, [text, active, speed, onComplete]);
+  }, [text, active, speed]);
 
-  return (
-    <span>
-      {displayedText}
-      {isTyping && (
-        <span className="inline-block w-1.5 h-3.5 bg-[#00F0FF] ml-1 animate-pulse align-middle" />
-      )}
-    </span>
-  );
+  if (!active) {
+    return <MarkdownRenderer content={text} isStreaming={false} />;
+  }
+
+  return <MarkdownRenderer content={displayedText} isStreaming={true} />;
 }

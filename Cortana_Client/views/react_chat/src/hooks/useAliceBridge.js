@@ -23,6 +23,7 @@ export function useAliceBridge(url = 'ws://127.0.0.1:8000') {
     debianConectado: false,
     uiHost: '127.0.0.1',
     uiPort: 8000,
+    userName: import.meta.env.VITE_USER_NAME || 'Cris',
     version: 'v9.0',
     controladores: {
       router: 'iniciando',
@@ -127,6 +128,7 @@ export function useAliceBridge(url = 'ws://127.0.0.1:8000') {
               debianConectado: Boolean(d.debian_conectado),
               uiHost: d.ui_host || '127.0.0.1',
               uiPort: d.ui_port || 8000,
+              userName: d.user_name || import.meta.env.VITE_USER_NAME || 'Cris',
               version: d.version || 'v9.0',
               controladores: d.controladores || {},
             });
@@ -134,34 +136,18 @@ export function useAliceBridge(url = 'ws://127.0.0.1:8000') {
             // Alerta de seguridad (US17)
             setAlertaActiva(data);
           } else if (tipo === 'respuesta' || data.texto) {
-            // Respuesta de la IA
+            // Respuesta de la IA (conservamos Markdown completo en texto)
             const duracion = detenerPensamiento();
-
-            let textoLimpio = data.texto || '';
-            let codigoExtraido = data.codigo || null;
-
-            const codeBlockRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/;
-            const match = textoLimpio.match(codeBlockRegex);
-            if (match) {
-              const lang = match[1] || 'bash';
-              const codeBody = match[2];
-              textoLimpio = textoLimpio.replace(codeBlockRegex, '').trim();
-              codigoExtraido = {
-                filename: `alice_${lang}_script.${lang === 'python' ? 'py' : 'sh'}`,
-                language: lang,
-                code: codeBody,
-              };
-            }
 
             setMensajes((prev) => [
               ...prev,
               {
                 id: 'msg-' + Date.now(),
                 emisor: 'alice',
-                texto: textoLimpio,
+                texto: data.texto || '',
                 hora: obtenerHoraActual(),
                 tiempoRespuesta: `${duracion}s`,
-                codigo: codigoExtraido,
+                codigo: data.codigo || null,
                 animarTypewriter: true,
                 timestamp: Date.now(),
               },

@@ -26,6 +26,7 @@ SERVER_WS_URL = os.getenv("SERVER_WS_URL", "ws://100.98.40.104:8765")
 TOKEN = os.getenv("TOKEN_CLIENTE", "Alice12Eslaonda")
 UI_HOST = os.getenv("UI_HOST", "127.0.0.1")
 UI_PORT = int(os.getenv("UI_PORT", 8000))
+USER_NAME = os.getenv("USER_NAME", "Cris")
 
 async def main():
     print("=" * 60)
@@ -38,7 +39,8 @@ async def main():
     configurar_telemetria(
         servidor_debian=SERVER_WS_URL,
         ui_host=UI_HOST,
-        ui_port=UI_PORT
+        ui_port=UI_PORT,
+        user_name=USER_NAME
     )
 
     # 2. Configurar cliente WebSocket a Debian

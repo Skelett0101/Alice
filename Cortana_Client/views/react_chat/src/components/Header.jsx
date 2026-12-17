@@ -1,69 +1,89 @@
+import AliceMenu from './AliceMenu';
+
 export default function Header({
+  settings, onSettings, onReplay,
   telemetria,
   conectadoLocal,
   mensajesCount,
   onLimpiarHistorial,
 }) {
   const debianEnLinea = telemetria.debianConectado;
+  const errorCritico = Boolean(telemetria.errorCritico);
+
+  let statusLabel = 'DESCONECTADO';
+  let pillStyle = {
+    background: 'rgba(159, 176, 181, 0.08)',
+    border: '1px solid rgba(159, 176, 181, 0.22)',
+    color: '#9FB0B5',
+  };
+  let dotClass = 'w-2 h-2 rounded-full bg-[#9FB0B5]';
+  let dotStyle = undefined;
+
+  if (errorCritico) {
+    statusLabel = 'ERROR CRÍTICO';
+    pillStyle = {
+      background: 'rgba(147, 0, 10, 0.72)',
+      border: '1px solid #FFB4AB',
+      color: '#FFDAD6',
+    };
+    dotClass = 'w-2 h-2 rounded-full bg-[#FFB4AB]';
+  } else if (debianEnLinea) {
+    statusLabel = 'EN LÍNEA';
+    pillStyle = {
+      background: 'rgba(102, 226, 255, 0.10)',
+      border: '1px solid rgba(102, 226, 255, 0.35)',
+      color: '#66E2FF',
+    };
+    dotClass = 'w-2 h-2 rounded-full bg-[#66E2FF]';
+    dotStyle = { boxShadow: '0 0 8px rgba(102, 226, 255, 0.55)' };
+  } else if (conectadoLocal) {
+    statusLabel = 'PUENTE LOCAL ACTIVO';
+    pillStyle = {
+      background: 'rgba(255, 183, 3, 0.10)',
+      border: '1px solid rgba(255, 183, 3, 0.35)',
+      color: '#FFB703',
+    };
+    dotClass = 'w-2 h-2 rounded-full bg-[#FFB703] alice-dot-pulse';
+  }
 
   return (
-    <header className="h-16 px-6 lg:px-8 border-b border-[#1E3B66]/70 bg-[#060F22]/95 backdrop-blur-md flex items-center justify-between sticky top-0 z-40">
-      {/* Marca Principal */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-[#0B1832] flex items-center justify-center border border-[#00F0FF]/40 shadow-[0_0_15px_rgba(0,240,255,0.25)]">
-          <span className="material-symbols-outlined text-[#00F0FF] text-[22px]">
-            memory
-          </span>
-        </div>
-        <span className="font-headline text-[18px] font-bold tracking-widest text-[#00F0FF] uppercase">
+    <header className="alice-header sticky top-0 z-20 flex items-center justify-between px-6 pt-4 pb-2 pointer-events-none">
+      <div className="alice-brand pointer-events-auto">
+        <AliceMenu settings={settings} onSettings={onSettings} onReplay={onReplay} />
+        <h1 className="pointer-events-auto font-display text-[28px] leading-[34px] tracking-[0.06em] font-normal text-primary uppercase">
           ALICE
-        </span>
+        </h1>
       </div>
 
-      {/* Acciones y Estado de Controladores */}
-      <div className="flex items-center gap-3">
-        {/* Limpiar chat */}
-        {mensajesCount > 0 && (
-          <button
-            onClick={onLimpiarHistorial}
-            type="button"
-            title="Limpiar chat"
-            className="w-9 h-9 rounded-lg bg-[#0B1832] border border-[#1E3B66] hover:border-[#FF3366]/60 text-[#D4EBF8]/80 hover:text-[#FF3366] hover:shadow-[0_0_12px_rgba(255,51,102,0.3)] flex items-center justify-center transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[19px]">
-              delete_sweep
-            </span>
-          </button>
-        )}
-
-        {/* Badge Dinámico conectado al backend en Python */}
+      <div className="pointer-events-auto flex items-center gap-2">
         <div
-          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-mono font-medium shadow-md transition-all ${
-            debianEnLinea
-              ? 'bg-[#00E699]/15 border border-[#00E699]/50 text-[#00E699] shadow-[0_0_12px_rgba(0,230,153,0.2)]'
-              : conectadoLocal
-              ? 'bg-[#FFB703]/15 border border-[#FFB703]/50 text-[#FFB703] shadow-[0_0_12px_rgba(255,183,3,0.2)]'
-              : 'bg-[#FF3366]/15 border border-[#FF3366]/50 text-[#FF3366] shadow-[0_0_12px_rgba(255,51,102,0.2)]'
-          }`}
+          role="status"
+          aria-live="polite"
+          style={pillStyle}
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full transition-colors duration-200 ease-out"
           title={`Controladores: Router (${telemetria.controladores?.router || 'n/a'}), Seguridad (${telemetria.controladores?.seguridad || 'n/a'}), WS Client (${telemetria.controladores?.ws_client || 'n/a'}) • Host Debian: ${telemetria.servidorDebian}`}
         >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              debianEnLinea
-                ? 'bg-[#00E699] shadow-[0_0_6px_#00E699]'
-                : conectadoLocal
-                ? 'bg-[#FFB703] animate-pulse'
-                : 'bg-[#FF3366]'
-            }`}
-          />
-          <span className="uppercase tracking-wider font-semibold whitespace-nowrap">
-            {debianEnLinea
-              ? 'DEBIAN EN LÍNEA'
-              : conectadoLocal
-              ? 'PUENTE LOCAL ACTIVO'
-              : 'SIN ENLACE CON PYTHON'}
+          <span className={dotClass} style={dotStyle} aria-hidden="true" />
+          <span className="font-headline text-[12px] leading-[16px] tracking-[0.02em] font-medium uppercase whitespace-nowrap">
+            {statusLabel}
           </span>
         </div>
+
+        <button
+          onClick={onLimpiarHistorial}
+          type="button"
+          disabled={mensajesCount === 0}
+          aria-label="Limpiar chat"
+          className="inline-flex items-center justify-center gap-2 px-4 py-1 rounded-full bg-surface-container/80 backdrop-blur-md text-on-surface border border-outline-variant font-headline text-[13px] leading-[18px] tracking-[0.05em] font-semibold hover:bg-surface-container-high hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-120 ease-out cursor-pointer disabled:opacity-45 disabled:cursor-default"
+        >
+          <span
+            className="material-symbols-outlined text-[16px] text-on-surface-variant"
+            aria-hidden="true"
+          >
+            delete_outline
+          </span>
+          <span>Limpiar chat</span>
+        </button>
       </div>
     </header>
   );

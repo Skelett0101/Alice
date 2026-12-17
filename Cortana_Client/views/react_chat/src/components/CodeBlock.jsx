@@ -1,63 +1,201 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+
+const EXTENSION_POR_LENGUAJE = {
+  bash: 'sh',
+  sh: 'sh',
+  zsh: 'sh',
+  shell: 'sh',
+  powershell: 'ps1',
+  ps1: 'ps1',
+  python: 'py',
+  py: 'py',
+  javascript: 'js',
+  js: 'js',
+  jsx: 'jsx',
+  typescript: 'ts',
+  ts: 'ts',
+  tsx: 'tsx',
+  json: 'json',
+  html: 'html',
+  css: 'css',
+  sql: 'sql',
+  yaml: 'yml',
+  yml: 'yml',
+  markdown: 'md',
+  md: 'md',
+};
+
+const KEYWORDS_REGEX =
+  /\b(async|await|def|class|return|import|from|as|if|elif|else|for|while|try|except|finally|with|in|not|and|or|True|False|None|const|let|var|function|export|default|switch|case|break|continue|new|this|typeof|interface|type|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|JOIN|ON|GROUP|BY|ORDER|LIMIT|sudo|apt|git|npm|pnpm|yarn|pip|pip3|python|python3|cd|ls|mkdir|rm|cp|mv|cat|echo|grep|curl|ssh|ufw|systemctl|docker)\b/;
+
+/**
+ * Tokeniza una línea de código para resaltado de sintaxis seguro sin dangerouslySetInnerHTML.
+ */
+function tokenizeLine(line) {
+  const tokens = [];
+  const tokenRegex =
+    /(#.*$|\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(--?[a-zA-Z0-9_-]+)|(\$[a-zA-Z_][a-zA-Z0-9_]*|\b\d+(?:\.\d+)?\b)|([a-zA-Z_][a-zA-Z0-9_]*)/g;
+
+  let lastIndex = 0;
+  let match;
+
+  while ((match = tokenRegex.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({
+        type: 'plain',
+        text: line.slice(lastIndex, match.index),
+      });
+    }
+
+    const [full, comment, str, flag, numOrVar, word] = match;
+
+    if (comment) {
+      tokens.push({ type: 'comment', text: full });
+    } else if (str) {
+      tokens.push({ type: 'string', text: full });
+    } else if (flag) {
+      tokens.push({ type: 'flag', text: full });
+    } else if (numOrVar) {
+      tokens.push({
+        type: numOrVar.startsWith('$') ? 'variable' : 'number',
+        text: full,
+      });
+    } else if (word) {
+      if (KEYWORDS_REGEX.test(word)) {
+        tokens.push({ type: 'keyword', text: full });
+      } else {
+        tokens.push({ type: 'plain', text: full });
+      }
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < line.length) {
+    tokens.push({ type: 'plain', text: line.slice(lastIndex) });
+  }
+
+  return tokens;
+}
+
+const TOKEN_CLASSES = {
+  comment: 'text-[#5D7075] italic',
+  string: 'text-[#9DCEDC]',
+  flag: 'text-[#FFC797]',
+  variable: 'text-[#66E2FF]',
+  number: 'text-[#FFC797]',
+  keyword: 'text-[#66E2FF] font-medium',
+  plain: 'text-[#DDE4E6]',
+};
 
 export default function CodeBlock({
-  filename = 'session_runtime.py',
-  language = 'python',
+  filename,
+  language = 'text',
   code = '',
 }) {
-  const [copiado, setCopiado] = useState(false);
+  const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copied' | 'error'
+  const [descargado, setDescargado] = useState(false);
 
-  const handleCopy = () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(code.trim()).then(() => {
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    });
+  const cleanCode = code.replace(/\n$/, '');
+  const langLabel = (language || 'text').toLowerCase();
+
+  const handleCopy = async () => {
+    try {
+      if (!navigator.clipboard) {
+        throw new Error('Clipboard API no disponible');
+      }
+      await navigator.clipboard.writeText(cleanCode);
+      setCopyState('copied');
+    } catch {
+      setCopyState('error');
+    }
+    setTimeout(() => setCopyState('idle'), 1600);
   };
 
-  const lines = code.trim().split('\n');
+  const handleDownload = () => {
+    const ext = EXTENSION_POR_LENGUAJE[langLabel] || 'txt';
+    const downloadName = filename || `alice_snippet.${ext}`;
+    const url = URL.createObjectURL(
+      new Blob([cleanCode], { type: 'text/plain;charset=utf-8' })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = downloadName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setDescargado(true);
+    setTimeout(() => setDescargado(false), 1600);
+  };
+
+  const tokenizedLines = useMemo(() => {
+    return cleanCode.split('\n').map((line) => tokenizeLine(line));
+  }, [cleanCode]);
+
+  const copyLabel =
+    copyState === 'copied'
+      ? 'Copiado'
+      : copyState === 'error'
+      ? 'No se pudo copiar'
+      : 'Copiar';
 
   return (
-    <div className="rounded-xl border border-[#1E3B66]/80 bg-[#060F22] overflow-hidden shadow-[inset_0_1px_4px_rgba(0,0,0,0.4)] my-3">
-      {/* Header del bloque de código */}
-      <div className="px-4 py-2 bg-[#0B1832] flex items-center justify-between border-b border-[#1E3B66]/70 text-[11px] font-mono">
-        <div className="flex items-center gap-2 text-[#D4EBF8]/80">
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FF3366]"></span>
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FFB703]"></span>
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#00E699]"></span>
-          <span className="ml-1 text-[#00F0FF] font-bold">{filename}</span>
-          <span className="text-[#00F0FF] font-bold">/</span>
-          <span className="text-[#D4EBF8]/80 font-medium">{language}</span>
-        </div>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#122347] border border-[#1E3B66] text-[#D4EBF8] hover:text-[#00F0FF] hover:border-[#00F0FF]/50 transition-all text-[11px] cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[14px]">
-            {copiado ? 'check' : 'content_copy'}
-          </span>
-          <span className={copiado ? 'text-[#00E699] font-bold' : ''}>
-            {copiado ? '¡Copiado!' : 'Copiar'}
-          </span>
-        </button>
-      </div>
+    <article className="bg-surface-container-lowest border border-outline-variant rounded overflow-hidden my-2">
+      <header className="flex items-center justify-between px-3 py-2 bg-surface-container-low border-b border-outline-variant">
+        <span className="font-mono text-[12px] leading-[16px] text-on-surface-variant truncate">
+          {filename ? `${langLabel} • ${filename}` : langLabel}
+        </span>
 
-      {/* Cuerpo del código con numeración de líneas */}
-      <div className="p-3.5 overflow-x-auto text-[12px] font-mono leading-relaxed selection:bg-[#00F0FF] selection:text-[#031525]">
-        <pre className="text-[#D4EBF8]">
+        <div className="flex items-center gap-4 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary font-label text-[12px] leading-[16px] transition-colors duration-120 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              {copyState === 'copied' ? 'check' : 'content_copy'}
+            </span>
+            <span className={copyState === 'copied' ? 'text-primary' : ''}>
+              {copyLabel}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary font-label text-[12px] leading-[16px] transition-colors duration-120 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              {descargado ? 'download_done' : 'download'}
+            </span>
+            <span className={descargado ? 'text-primary' : ''}>
+              {descargado ? 'Listo' : 'Descargar'}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <div className="p-3">
+        <pre className="font-mono text-[13px] leading-[20px] overflow-x-auto m-0">
           <code>
-            {lines.map((line, idx) => (
-              <div key={idx} className="table-row">
-                <span className="table-cell pr-4 text-[#D4EBF8]/40 select-none text-right">
-                  {idx + 1}{' '}
-                </span>
-                <span className="table-cell text-[#D4EBF8]">{line}</span>
+            {tokenizedLines.map((tokens, idx) => (
+              <div key={idx} className="whitespace-pre">
+                {tokens.length === 0 ? (
+                  '\u00A0'
+                ) : (
+                  tokens.map((tok, tIdx) => (
+                    <span key={tIdx} className={TOKEN_CLASSES[tok.type]}>
+                      {tok.text}
+                    </span>
+                  ))
+                )}
               </div>
             ))}
           </code>
         </pre>
       </div>
-    </div>
+    </article>
   );
 }

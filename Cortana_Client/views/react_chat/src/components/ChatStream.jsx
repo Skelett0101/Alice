@@ -1,118 +1,146 @@
+import { ArrowDown } from 'lucide-react';
 import CodeBlock from './CodeBlock';
 import TypewriterText from './TypewriterText';
+import { getMessageNavId } from '../utils/messageIds';
 
 export default function ChatStream({
   mensajes,
   estadoIA,
   tiempoPensando,
   chatContainerRef,
+  contentRef,
   onFinalizarEscritura,
+  userName = 'Cris',
+  registerMessageRef,
+  onScroll,
+  showScrollButton = false,
+  onScrollToBottom,
 }) {
   return (
     <section
-      ref={chatContainerRef}
-      className="flex-1 flex flex-col gap-4 max-w-4xl w-full mx-auto overflow-y-auto max-h-[460px] pr-1"
+      aria-label="Historial de conversación"
+      className="alice-chat-column"
     >
-      {mensajes.length === 0 ? (
-        <div className="h-44 flex flex-col items-center justify-center text-center text-[#D4EBF8]/40 space-y-2">
-          <span className="material-symbols-outlined text-[28px] text-[#00F0FF]/40">
-            terminal
-          </span>
-          <p className="font-mono text-xs">
-            Esperando tu primera instrucción, Cris...
-          </p>
-        </div>
-      ) : (
-        mensajes.map((msg) => (
-          <div key={msg.id || msg.timestamp} className="w-full">
-            {msg.emisor === 'usuario' ? (
-              /* Mensaje del Usuario (Derecha) */
-              <div className="flex items-center justify-end gap-3 my-2">
-                <span className="font-mono text-[12px] text-[#D4EBF8]/60">
-                  {msg.hora}
-                </span>
-                <div className="px-5 py-2.5 rounded-2xl rounded-tr-sm bg-gradient-to-r from-[#00B4D8] to-[#00F0FF] text-[#031525] font-headline text-[13px] font-bold shadow-[0_0_20px_rgba(0,240,255,0.35)] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-[#031525]">
-                    terminal
-                  </span>
-                  <span>{msg.texto}</span>
-                </div>
-              </div>
-            ) : (
-              /* Mensaje de Alice (Izquierda) */
-              <div className="flex items-start gap-3.5 max-w-3xl my-2">
-                <div className="w-8 h-8 rounded-lg bg-[#0B1832] border border-[#00F0FF]/40 flex items-center justify-center text-[#00F0FF] shrink-0 mt-1 shadow-[0_0_10px_rgba(0,240,255,0.2)]">
-                  <span className="material-symbols-outlined text-[18px]">
-                    smart_toy
-                  </span>
-                </div>
+      <div
+        ref={chatContainerRef}
+        onScroll={onScroll}
+        className="alice-chat-stream"
+      >
+        {/* Contenedor interno observado por ResizeObserver */}
+        <div ref={contentRef} className="flex flex-col gap-4 min-h-full">
+          {mensajes.length === 0 ? (
+            <div className="mt-auto py-4 text-left">
+              <p className="font-body text-[14px] leading-[22px] text-on-surface-variant">
+                Esperando tu primera instrucción, {userName}...
+              </p>
+            </div>
+          ) : (
+            mensajes.map((msg, idx) => {
+              const msgId = getMessageNavId(msg, idx);
 
-                <div className="flex-1 p-5 rounded-2xl rounded-tl-sm bg-[#122347] border border-[#1E3B66] hover:border-[#00F0FF]/40 shadow-[0_4px_24px_rgba(0,0,0,0.6)] transition-all">
-                  {/* Cabecera Limpia */}
-                  <div className="flex items-center justify-between gap-3 mb-2.5 pb-2 border-b border-[#1E3B66]/70">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[#00F0FF] text-[12px] font-bold tracking-wider">
-                        &gt;_ ALICE
-                      </span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#00E699] shadow-[0_0_6px_#00E699]"></span>
+              if (msg.emisor === 'usuario') {
+                return (
+                  <div
+                    key={msgId}
+                    ref={
+                      registerMessageRef
+                        ? (el) => registerMessageRef(msgId, el)
+                        : undefined
+                    }
+                    className="flex justify-end"
+                  >
+                    <div className="max-w-[85%] rounded-lg rounded-br-sm bg-secondary-container/80 backdrop-blur-md border border-primary/50 text-on-secondary-container px-4 py-2 shadow-[inset_0_1px_0_rgba(102,226,255,0.2)]">
+                      <p className="font-body text-[14px] leading-[22px]">
+                        {msg.texto}
+                      </p>
                     </div>
+                  </div>
+                );
+              }
+
+              return (
+                <article
+                  key={msgId}
+                  className="bg-surface-container-low/80 backdrop-blur-md border border-outline-variant/80 rounded-lg p-4 flex flex-col gap-3 shadow-[inset_0_1px_0_rgba(102,226,255,0.12)]"
+                >
+                  <header className="flex items-center justify-between gap-3 pb-2 border-b border-outline-variant/50">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-headline text-[13px] leading-[18px] font-semibold text-primary tracking-wider">
+                        Alice
+                      </h2>
+                    </div>
+
                     {msg.tiempoRespuesta && (
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#D4EBF8]/70">
-                        <span className="material-symbols-outlined text-[14px]">
-                          timer
+                      <span className="inline-flex items-center gap-1 font-mono text-[12px] leading-[16px] text-on-surface-variant tabular-nums">
+                        <span
+                          className="material-symbols-outlined text-[12px]"
+                          aria-hidden="true"
+                        >
+                          schedule
                         </span>
                         <span>{msg.tiempoRespuesta}</span>
-                      </div>
+                      </span>
                     )}
-                  </div>
+                  </header>
 
-                  {/* Texto animado máquina de escribir */}
-                  <p className="font-body text-[14px] text-[#D4EBF8] leading-relaxed mb-1">
+                  <div className="min-w-0">
                     <TypewriterText
                       text={msg.texto}
                       active={msg.animarTypewriter}
                       onComplete={() => onFinalizarEscritura(msg.id)}
-                      speed={16}
+                      speed={14}
                     />
-                  </p>
 
-                  {/* Bloque de código interactivo */}
-                  {msg.codigo && (
-                    <CodeBlock
-                      filename={msg.codigo.filename}
-                      language={msg.codigo.language}
-                      code={msg.codigo.code}
-                    />
-                  )}
+                    {msg.codigo && (
+                      <CodeBlock
+                        filename={msg.codigo.filename}
+                        language={msg.codigo.language}
+                        code={msg.codigo.code}
+                      />
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
+
+          {estadoIA === 'thinking' && (
+            <article className="bg-surface-container-low/80 backdrop-blur-md border border-outline-variant/80 rounded-lg p-4 flex flex-col gap-3 shadow-[inset_0_1px_0_rgba(102,226,255,0.12)]">
+              <header className="flex items-center justify-between gap-3 pb-2 border-b border-outline-variant/50">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-headline text-[13px] leading-[18px] font-semibold text-primary tracking-wider">
+                    Alice
+                  </h2>
                 </div>
-              </div>
-            )}
-          </div>
-        ))
-      )}
-
-      {/* Banner de procesamiento mientras piensa */}
-      {estadoIA === 'thinking' && (
-        <div className="flex items-start gap-3.5 max-w-3xl my-2">
-          <div className="w-8 h-8 rounded-lg bg-[#0B1832] border border-[#00F0FF]/40 flex items-center justify-center text-[#00F0FF] shrink-0 mt-1 shadow-[0_0_10px_rgba(0,240,255,0.2)] animate-pulse">
-            <span className="material-symbols-outlined text-[18px]">
-              hourglass_top
-            </span>
-          </div>
-          <div className="p-4 rounded-2xl rounded-tl-sm bg-[#122347] border border-[#00F0FF]/40 flex items-center gap-3 text-[#00F0FF] font-mono text-xs shadow-[0_0_20px_rgba(0,240,255,0.2)]">
-            <span className="material-symbols-outlined animate-spin text-[16px]">
-              progress_activity
-            </span>
-            <span>
-              Alice está procesando la orden ({tiempoPensando.toFixed(1)}s)...
-            </span>
-            <div className="flex gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-bounce"></span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-bounce [animation-delay:0.2s]"></span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-bounce [animation-delay:0.4s]"></span>
-            </div>
-          </div>
+                <span className="inline-flex items-center gap-1 font-mono text-[12px] leading-[16px] text-on-surface-variant tabular-nums">
+                  <span
+                    className="material-symbols-outlined text-[12px]"
+                    aria-hidden="true"
+                  >
+                    schedule
+                  </span>
+                  <span>{tiempoPensando.toFixed(1)}s</span>
+                </span>
+              </header>
+              <p className="font-body text-[14px] leading-[22px] text-on-surface-variant">
+                Procesando…
+              </p>
+            </article>
+          )}
         </div>
+      </div>
+
+      {/* Botón flotante para regresar al último mensaje */}
+      {showScrollButton && (
+        <button
+          type="button"
+          onClick={onScrollToBottom}
+          aria-label="Ir al último mensaje"
+          title="Ir al último mensaje"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-9 h-9 rounded-full bg-[#0E1416]/85 backdrop-blur-md border border-primary/40 text-primary flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.5)] hover:border-primary hover:bg-[#131A1D]/95 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <ArrowDown className="w-4 h-4" aria-hidden="true" />
+        </button>
       )}
     </section>
   );

@@ -18,6 +18,7 @@ _telemetria_servidor: Dict[str, Any] = {
     "debian_conectado": False,
     "ui_host": "127.0.0.1",
     "ui_port": 8000,
+    "user_name": "Cris",
     "version": "v9.0",
     "controladores": {
         "router": "iniciando",
@@ -29,11 +30,12 @@ _telemetria_servidor: Dict[str, Any] = {
 
 _callback_router: Optional[Callable[[Dict[str, Any]], Any]] = None
 
-def configurar_telemetria(servidor_debian: str, ui_host: str, ui_port: int):
+def configurar_telemetria(servidor_debian: str, ui_host: str, ui_port: int, user_name: str = "Cris"):
     """Establece la configuración inicial de conexión."""
     _telemetria_servidor["servidor_debian"] = servidor_debian
     _telemetria_servidor["ui_host"] = ui_host
     _telemetria_servidor["ui_port"] = ui_port
+    _telemetria_servidor["user_name"] = user_name
 
 def actualizar_estado_debian(conectado: bool, estado_red: str = "conectado"):
     """Actualiza el estado de enlace con Debian y lo notifica a React de inmediato."""
