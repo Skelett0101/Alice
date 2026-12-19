@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, Settings, ChevronRight, ArrowLeft, RotateCcw, X, Play } from 'lucide-react';
+import { Menu, ArrowLeft, RotateCcw, X } from 'lucide-react';
 import { initialSettings } from '../hooks/useSphereSettings';
 
 export default function AliceMenu({ settings, onSettings, onReplay }) {
@@ -35,8 +35,9 @@ export default function AliceMenu({ settings, onSettings, onReplay }) {
       {panel === 'main' && (
         <div className="orb-panel" key="main">
           <button type="button" ref={first} onClick={() => setPanel('settings')}>
-            <Settings size={17} /> Configuración de ALICE <ChevronRight size={15} />
+            Configuración de Alice
           </button>
+          <button type="button" onClick={() => { close(); onReplay(); }}>Repetir inicio</button>
         </div>
       )}
       {panel === 'settings' && (
@@ -50,18 +51,22 @@ export default function AliceMenu({ settings, onSettings, onReplay }) {
             <input type="range" min="0" max="100" value={settings.gap}
               onChange={e => onSettings({ ...settings, gap: Number(e.target.value) })} />
           </label>
+          <div className="mono-legend"><span>Más juntas</span><span>Más separadas</span></div>
+          <fieldset>
+          <legend>Colores de la esfera</legend>
           {settings.colors.map((color, i) => (
             <label key={i}>
-              <input type="color" value={color} onChange={e => {
+              <input type="color" title={color.toUpperCase()} value={color} onChange={e => {
                 const colors = [...settings.colors];
                 colors[i] = e.target.value;
                 onSettings({ ...settings, colors });
               }} />
-              Color {i + 1} <output>{color.toUpperCase()}</output>
+              Color {i + 1}
             </label>
           ))}
+          </fieldset>
           <button type="button" onClick={() => onSettings(initialSettings)}><RotateCcw size={15} /> Restablecer valores</button>
-          <button type="button" onClick={() => { close(); onReplay(); }}><Play size={15} /> Repetir inicio</button>
+
         </section>
       )}
     </div>

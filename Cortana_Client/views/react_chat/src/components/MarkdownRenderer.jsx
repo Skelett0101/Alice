@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, memo } from 'react';
 import CodeBlock from './CodeBlock';
 
 /**
@@ -6,6 +6,8 @@ import CodeBlock from './CodeBlock';
  */
 function renderInline(text) {
   if (!text) return null;
+  // No generar miles de nodos o buscar delimitadores en secuencias gigantes.
+  if (text.length > 16384) return text;
 
   const inlineRegex =
     /(`[^`]+`|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|~~[^~]+~~|\[[^\]]+\]\([^)]+\))/g;
@@ -100,7 +102,8 @@ function renderInline(text) {
 }
 
 function isTableSeparator(line) {
-  return /^\s*\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(line);
+  const cells = parseTableRow(line);
+  return cells.length >= 2 && cells.every(cell => /^:?-{2,}:?$/.test(cell));
 }
 
 function parseTableRow(line) {
@@ -115,23 +118,24 @@ function parseTableRow(line) {
 function parseMarkdownBlocks(markdown) {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
+  const fence = /^\s*(`{3,})([^`]*)$/;
+  const heading = /^(#{1,4})\s+(.+)$/;
   let i = 0;
 
   while (i < lines.length) {
     const line = lines[i];
 
     // 1. Bloque de código cercado ```lang
-    const fenceMatch = line.match(/^\s*```([a-zA-Z0-9_+-]*)\s*$/);
+    const fenceMatch = line.match(fence);
     if (fenceMatch) {
-      const language = fenceMatch[1] || 'text';
+      const language = fenceMatch[2].trim().split(/\s+/, 1)[0] || 'text';
       const codeLines = [];
+      const width = fenceMatch[1].length;
       i++;
-      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
-        codeLines.push(lines[i]);
-        i++;
-      }
-      if (i < lines.length && /^\s*```\s*$/.test(lines[i])) {
-        i++;
+      while (i < lines.length) {
+        const candidate = lines[i++]; 
+        if (candidate.trim().length >= width && /^\s*`+\s*$/.test(candidate)) break;
+        codeLines.push(candidate);
       }
       blocks.push({
         type: 'code',
@@ -152,7 +156,7 @@ function parseMarkdownBlocks(markdown) {
       continue;
     }
 
-    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    const headingMatch = line.match(heading);
     if (headingMatch) {
       blocks.push({
         type: 'heading',
@@ -213,8 +217,8 @@ function parseMarkdownBlocks(markdown) {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !/^\s*```/.test(lines[i]) &&
-      !/^(#{1,4})\s+/.test(lines[i]) &&
+      !fence.test(lines[i]) &&
+      !heading.test(lines[i]) &&
       !/^\s*([-*_])\1{2,}\s*$/.test(lines[i]) &&
       !/^\s*[-*•]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i]) &&
@@ -223,6 +227,8 @@ function parseMarkdownBlocks(markdown) {
       paraLines.push(lines[i]);
       i++;
     }
+    // Toda vuelta debe consumir al menos una línea, incluso con Markdown parcial.
+    if (paraLines.length === 0) paraLines.push(lines[i++]);
     if (paraLines.length > 0) {
       blocks.push({ type: 'paragraph', text: paraLines.join('\n') });
     }
@@ -238,7 +244,11 @@ const HEADING_STYLES = {
   4: 'font-headline text-[13px] leading-[18px] font-semibold text-secondary mt-1.5 mb-0.5',
 };
 
-export default function MarkdownRenderer({ content = '', isStreaming = false }) {
+function MarkdownRenderer({ content = '', isStreaming = false }) {
+  // Evitar árboles DOM extremos sin recortar el texto del mensaje.
+  if (content.length > 250000 || content.split('\n', 5001).length > 5000) {
+    return <div className="whitespace-pre-wrap break-words text-[14px] leading-[22px]">{content}</div>;
+  }
   const blocks = parseMarkdownBlocks(content);
 
   return (
@@ -258,7 +268,7 @@ export default function MarkdownRenderer({ content = '', isStreaming = false }) 
 
           case 'paragraph':
             return (
-              <p key={idx} className="whitespace-pre-wrap text-pretty leading-[22px]">
+              <p key={idx} className="whitespace-pre-wrap leading-[22px]">
                 {renderInline(block.text)}
                 {isStreaming && isLast && (
                   <span className="inline-block w-1.5 h-3.5 bg-primary ml-1 animate-pulse align-middle" />
@@ -353,3 +363,5 @@ export default function MarkdownRenderer({ content = '', isStreaming = false }) 
     </div>
   );
 }
+
+export default memo(MarkdownRenderer);

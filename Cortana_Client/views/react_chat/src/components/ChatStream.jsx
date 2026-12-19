@@ -86,7 +86,7 @@ export default function ChatStream({
                   <div className="min-w-0">
                     <TypewriterText
                       text={msg.texto}
-                      active={msg.animarTypewriter}
+                      active={estadoIA === 'writing' && idx === mensajes.length - 1 && !!msg.animarTypewriter}
                       onComplete={() => onFinalizarEscritura(msg.id)}
                       speed={14}
                     />

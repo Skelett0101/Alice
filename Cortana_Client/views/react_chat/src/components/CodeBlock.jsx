@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { memo, useState, useMemo } from 'react';
 
 const EXTENSION_POR_LENGUAJE = {
   bash: 'sh',
@@ -88,7 +88,7 @@ const TOKEN_CLASSES = {
   plain: 'text-[#DDE4E6]',
 };
 
-export default function CodeBlock({
+function CodeBlock({
   filename,
   language = 'text',
   code = '',
@@ -131,7 +131,11 @@ export default function CodeBlock({
   };
 
   const tokenizedLines = useMemo(() => {
-    return cleanCode.split('\n').map((line) => tokenizeLine(line));
+    // Copiar y descargar siguen usando el código completo.
+    if (cleanCode.length > 12000) return null;
+    return cleanCode.split('\n').map(line => line.length > 1500
+      ? [{ type: 'plain', text: line }]
+      : tokenizeLine(line));
   }, [cleanCode]);
 
   const copyLabel =
@@ -180,7 +184,7 @@ export default function CodeBlock({
       <div className="p-3">
         <pre className="font-mono text-[13px] leading-[20px] overflow-x-auto m-0">
           <code>
-            {tokenizedLines.map((tokens, idx) => (
+            {tokenizedLines === null ? cleanCode : tokenizedLines.map((tokens, idx) => (
               <div key={idx} className="whitespace-pre">
                 {tokens.length === 0 ? (
                   '\u00A0'
@@ -199,3 +203,5 @@ export default function CodeBlock({
     </article>
   );
 }
+
+export default memo(CodeBlock);

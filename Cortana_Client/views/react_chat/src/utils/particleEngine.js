@@ -240,12 +240,12 @@ export function createOrb(canvas, N = 9200) {
     const offsetY = midY + (center[1] - .5) * H + R * .04 * sin(t * .59);
     cx = W * .5 + (max(margin, min(W - margin, offsetX)) - W * .5) * (1 - open);
     cy = midY + (max(margin, min(H - margin, offsetY)) - midY) * (1 - open);
-    ctx.fillStyle = '#090f11';
+    ctx.fillStyle = '#0a0a0b';
     ctx.fillRect(0, 0, W, H);
     let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.2);
-    g.addColorStop(0, '#111830');
-    g.addColorStop(.55, '#0c1221');
-    g.addColorStop(1, '#090f11');
+    g.addColorStop(0, '#161619');
+    g.addColorStop(.55, '#0f0f11');
+    g.addColorStop(1, '#0a0a0b');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     if (open > .01) for (let {
